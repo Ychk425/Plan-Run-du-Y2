@@ -23,6 +23,7 @@ import os
 import re
 import sys
 import unicodedata
+import urllib.error
 import urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -128,13 +129,19 @@ def call(method, path, apikey, body=None):
     req = urllib.request.Request(API + path, method=method)
     tok = base64.b64encode(f"API_KEY:{apikey}".encode()).decode()
     req.add_header("Authorization", f"Basic {tok}")
+    req.add_header("User-Agent", "Plan-Run-du-Y2-sync/1.0 (+https://github.com/Ychk425/Plan-Run-du-Y2)")
+    req.add_header("Accept", "application/json")
     data = None
     if body is not None:
         data = json.dumps(body).encode()
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req, data=data, timeout=30) as r:
-        txt = r.read().decode() or "null"
-        return json.loads(txt)
+    try:
+        with urllib.request.urlopen(req, data=data, timeout=30) as r:
+            txt = r.read().decode() or "null"
+            return json.loads(txt)
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode(errors="replace")[:300]
+        raise SystemExit(f"intervals.icu a répondu {e.code} sur {method} {path} : {detail}")
 
 
 def main():
