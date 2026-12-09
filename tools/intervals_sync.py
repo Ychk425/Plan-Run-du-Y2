@@ -184,7 +184,10 @@ def main():
         created = [f"{e.get('start_date_local', '')[:10]} · {e.get('name')}" for e in res]
 
     after = call("GET", f"/events?oldest={ref.isoformat()}&newest={lim.isoformat()}&category=WORKOUT", apikey) or []
-    cal = sorted(f"{e.get('start_date_local', '')[:10]} · {e.get('name')}" for e in after
+    def dure(e):
+        t = e.get("moving_time") or (e.get("workout_doc") or {}).get("duration")
+        return f" ({round(t / 60)} min, séance lue par intervals.icu)" if t else " (structure non lue !)"
+    cal = sorted(f"{e.get('start_date_local', '')[:10]} · {e.get('name')}{dure(e)}" for e in after
                  if str(e.get("external_id") or "").startswith("y2-"))
     from collections import Counter
     dup = [x for x, c in Counter(e.get("external_id") for e in after if str(e.get("external_id") or "").startswith("y2-")).items() if c > 1]
