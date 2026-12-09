@@ -1,0 +1,52 @@
+name: Synchro intervals.icu (Zwift)
+
+on:
+  push:
+    branches: [main]
+    paths: [index.html, tools/intervals_sync.py]
+  schedule:
+    - cron: "17 4 * * *"   # chaque nuit (vers 5h17, heure de Paris)
+  workflow_dispatch:
+
+concurrency:
+  group: intervals-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  HAS_SECRETS: ${{ secrets.INTERVALS_API_KEY != '' }}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Empreinte des séances vélo à venir
+        id: fp
+        run: echo "fp=$(python tools/intervals_sync.py --fingerprint)" >> "$GITHUB_OUTPUT"
+      - name: Déjà synchronisé ?
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .y2-icu
+          key: y2-icu-${{ steps.fp.outputs.fp }}
+          lookup-only: true
+      - name: Synchroniser vers intervals.icu
+        if: steps.cache.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          INTERVALS_API_KEY: ${{ secrets.INTERVALS_API_KEY }}
+        run: |
+          python tools/intervals_sync.py
+          mkdir -p .y2-icu && echo "${{ steps.fp.outputs.fp }}" > .y2-icu/fp
+      - name: Mémoriser l'empreinte
+        if: steps.cache.outputs.cache-hit != 'true' && env.HAS_SECRETS == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .y2-icu
+          key: y2-icu-${{ steps.fp.outputs.fp }}
