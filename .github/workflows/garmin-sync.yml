@@ -29,7 +29,7 @@ jobs:
           python-version: "3.12"
       - name: Empreinte des séances à venir
         id: fp
-        run: echo "fp=$(python tools/garmin_sync.py --fingerprint)" >> "$GITHUB_OUTPUT"
+        run: echo "fp=$(python tools/garmin_sync.py --fingerprint)-$(TZ=Europe/Paris date +%F)" >> "$GITHUB_OUTPUT"
       - name: Déjà synchronisé ?
         id: cache
         uses: actions/cache/restore@v4
